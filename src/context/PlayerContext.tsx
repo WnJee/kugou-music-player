@@ -353,7 +353,13 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     const audio = createMediaElement();
     audioRef.current = audio;
+    // 桌面歌词需要 60fps 插值，直接读 audio.currentTime 避免 timeupdate 的阶梯延迟
+    playbackProgress.setPreciseTimeProvider(() => {
+      const el = audioRef.current;
+      return el && el.src ? el.currentTime : playbackProgress.getSnapshot().currentTime;
+    });
     return () => {
+      playbackProgress.setPreciseTimeProvider(null);
       // 换过元素后 audioRef 才指向当前在用的那个，清理必须走它而不是首次创建的元素
       disposeMediaElement(audioRef.current);
       audioRef.current = null;

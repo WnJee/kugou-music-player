@@ -296,6 +296,8 @@ const CLAIM_INTERVAL_MS = 8000;
 const CLAIM_MAX_ATTEMPTS = CLAIM_DAILY_TOTAL + 4;
 const CLAIM_RATE_LIMITED = 30000;
 const CLAIM_QUOTA_EXHAUSTED = 30002;
+/** 未登录/登录态失效：酷狗网关对过期 token 统一返回 51002 */
+const CLAIM_AUTH_EXPIRED = 51002;
 const CLAIM_RATE_RETRY = 3;
 const CLAIM_RETRY_BACKOFF_MS = 15000;
 /** 单次点击的硬时限：超过即按当前结果收尾，避免 UI 无限转圈 */
@@ -308,6 +310,8 @@ export type CheckinProgressHandler = (message: string) => void;
 export interface CheckinResult {
   success: boolean;
   message: string;
+  /** 登录态失效：调用方应停止重试并引导用户重新扫码 */
+  authExpired?: boolean;
 }
 
 /** 内部结果：多带一个「服务端已响过」的标记，用于避免重复跑完整条领取流程 */
@@ -428,6 +432,13 @@ async function performCheckinWith(
       } else if (ad?.error_code === CLAIM_QUOTA_EXHAUSTED) {
         quotaExhausted = true;
         break;
+      } else if (ad?.error_code === CLAIM_AUTH_EXPIRED) {
+        return {
+          success: false,
+          message: '登录已过期，请重新扫码授权后再领取',
+          serverTouched: false,
+          authExpired: true,
+        };
       } else {
         lastMsg = ad?.error_msg || `领取失败 (error_code: ${ad?.error_code})`;
         break;
@@ -484,7 +495,7 @@ async function runCheckinWithFallback(
   const primary = platformOfAppId(settings.kugouAppId);
   const first = await performCheckinWith(token, userid, primary, onProgress);
   // 服务端已响应过（时长可能已到账）：不换平台重跑，否则整条流程会重复执行数分钟
-  if (first.success || first.serverTouched) return first;
+  if (first.success || first.serverTouched || first.authExpired) return first;
 
   onProgress?.('当前平台未到账，切换备用平台重试…');
   const second = await performCheckinWith(token, userid, otherPlatform(primary), onProgress);
@@ -536,6 +547,7 @@ export async function tryAutoCheckin(): Promise<void> {
       return;
     }
     console.warn(`[tryAutoCheckin] 自动签到失败 (${attempt}/3): ${res.message}`);
+    if (res.authExpired) return;
     if (attempt < 3) {
       await new Promise((resolve) => setTimeout(resolve, 5000));
     }

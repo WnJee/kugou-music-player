@@ -251,6 +251,11 @@ pub fn run() {
                     return;
                 }
                 api.prevent_close();
+                // 歌词窗口被系统关闭（如 Cmd+W）时同步主窗口的开关状态
+                #[cfg(desktop)]
+                if window.label() == "lyrics" {
+                    let _ = window.app_handle().emit("desktop-lyrics:visibility", false);
+                }
                 let _ = window.hide();
             }
         })

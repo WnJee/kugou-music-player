@@ -27,6 +27,9 @@ const EMPTY: PlaybackProgressSnapshot = { currentTime: 0, duration: 0 };
 let snapshot: PlaybackProgressSnapshot = EMPTY;
 const listeners = new Set<() => void>();
 
+/** 高精度时间源（直接读 audio.currentTime），供桌面歌词 60fps 插值使用 */
+let preciseTimeProvider: (() => number) | null = null;
+
 function emit(next: PlaybackProgressSnapshot) {
   if (next.currentTime === snapshot.currentTime && next.duration === snapshot.duration) return;
   snapshot = next;
@@ -36,6 +39,19 @@ function emit(next: PlaybackProgressSnapshot) {
 export const playbackProgress = {
   /** 读取最新进度快照（不订阅，适合在事件回调里取值） */
   getSnapshot: (): PlaybackProgressSnapshot => snapshot,
+  /** 注册高精度时间源（PlayerContext 注入 audio.currentTime 读取器） */
+  setPreciseTimeProvider(provider: (() => number) | null) {
+    preciseTimeProvider = provider;
+  },
+  /** 读取高精度当前播放时间（秒）；未注入时回落快照 */
+  getPreciseTime(): number {
+    try {
+      const value = preciseTimeProvider?.();
+      return typeof value === 'number' && Number.isFinite(value) ? value : snapshot.currentTime;
+    } catch {
+      return snapshot.currentTime;
+    }
+  },
   /** 订阅进度变化，返回取消订阅函数 */
   subscribe(listener: () => void): () => void {
     listeners.add(listener);

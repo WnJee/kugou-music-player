@@ -6,6 +6,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Captions,
   ListMusic,
   LocateFixed,
   Pause,
@@ -28,6 +29,11 @@ import { PlaybackProgress } from './PlaybackProgress';
 import { formatTime } from './playbackTime';
 import { OVERLAY_PRIORITY, useOverlayBack } from './overlayStack';
 import { audioQualityOption } from '../services/audioQuality';
+import {
+  isDesktopTauri,
+  setDesktopLyricsEnabled,
+  useDesktopLyricsEnabled,
+} from '../services/desktopLyrics';
 import type { PlayMode } from '../types/music';
 
 const MODE_LABEL: Record<PlayMode, string> = {
@@ -51,6 +57,8 @@ const ModeIcon: React.FC<{ mode: PlayMode; size?: number }> = ({ mode, size = 15
 export const PlayerBar: React.FC = () => {
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
+  const desktop = isDesktopTauri();
+  const desktopLyricsEnabled = useDesktopLyricsEnabled();
   const {
     currentSong,
     isPlaying,
@@ -309,8 +317,21 @@ export const PlayerBar: React.FC = () => {
             <PlaybackProgress />
           </div>
 
-          {/* 右：音质音效 + 音量 */}
+          {/* 右：音质音效 + 桌面歌词 + 音量 */}
           <div className="flex items-center justify-end gap-1" style={{ width: 260 }}>
+            {desktop && (
+              <button
+                type="button"
+                onClick={() => void setDesktopLyricsEnabled(!desktopLyricsEnabled)}
+                className="icon-btn"
+                data-on={desktopLyricsEnabled}
+                title={desktopLyricsEnabled ? '关闭桌面歌词' : '开启桌面歌词'}
+                aria-label={desktopLyricsEnabled ? '关闭桌面歌词' : '开启桌面歌词'}
+                aria-pressed={desktopLyricsEnabled}
+              >
+                <Captions size={15} strokeWidth={1.7} />
+              </button>
+            )}
             <AudioOptionsMenu />
             <button
               type="button"

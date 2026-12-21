@@ -2131,3 +2131,249 @@
     }
   }
 }
+
+/* ==========================================================================
+   桌面歌词窗口 (DesktopLyrics.tsx)
+   独立透明置顶窗口：html.lyrics-window 去掉底色，窗口内容铺满视口。
+   当前行用 --fill（0%~100%，rAF 实时写入）做卡拉 OK 式颜色推进。
+   ========================================================================== */
+
+html.lyrics-window,
+html.lyrics-window body,
+html.lyrics-window #root {
+  background: transparent !important;
+  overflow: hidden;
+  height: 100%;
+  margin: 0;
+}
+
+.dl-window {
+  --dl-font: 48px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100vw;
+  height: 100vh;
+  padding: 0;
+  box-sizing: border-box;
+  color: var(--ink-0);
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  overflow: hidden;
+  background: transparent;
+}
+
+.dl-surface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 34px 22px 14px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--sunken) 62%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ink-0) 12%, transparent);
+  cursor: grab;
+}
+
+.dl-window:active,
+.dl-window:active .dl-surface {
+  cursor: grabbing;
+}
+
+.dl-window.is-locked,
+.dl-window.is-locked .dl-surface {
+  cursor: default;
+}
+
+.dl-window.is-locked .dl-surface {
+  padding: 10px 14px;
+  background: transparent;
+  border-color: transparent;
+}
+
+.dl-window.is-locked .dl-toolbar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dl-window.is-locked:hover .dl-toolbar {
+  opacity: 0.8;
+  pointer-events: auto;
+}
+
+.dl-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dl-line-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 1.18;
+  font-size: var(--dl-font);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.dl-line {
+  display: block;
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.12em rgba(0, 0, 0, 0.55);
+}
+
+.dl-line-base {
+  color: color-mix(in oklab, var(--ink-0) 52%, transparent);
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85));
+}
+
+.dl-window.is-locked .dl-line-base {
+  color: color-mix(in oklab, var(--ink-0) 66%, transparent);
+}
+
+.dl-line-fill {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--dl-color, var(--accent-hi));
+  clip-path: inset(0 calc(100% - var(--fill, 0%)) 0 0);
+  filter: drop-shadow(0 0 10px color-mix(in oklab, var(--dl-color, var(--accent-hi)) 45%, transparent));
+  pointer-events: none;
+  will-change: clip-path;
+}
+
+.dl-line-fill .dl-line {
+  color: var(--dl-color, var(--accent-hi));
+}
+
+.dl-next {
+  max-width: 100%;
+  font-size: calc(var(--dl-font) * 0.66);
+  line-height: 1.3;
+  color: color-mix(in oklab, var(--ink-0) 60%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.12em rgba(0, 0, 0, 0.6);
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.8));
+}
+
+.dl-empty {
+  font-size: calc(var(--dl-font) * 0.5);
+  font-weight: 500;
+  color: color-mix(in oklab, var(--ink-0) 46%, transparent);
+  white-space: nowrap;
+}
+
+.dl-toolbar {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.55;
+  transition: opacity 0.18s ease;
+  pointer-events: auto;
+  cursor: default;
+}
+
+.dl-swatches {
+  position: absolute;
+  top: 36px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--raise) 92%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ink-0) 14%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  cursor: default;
+}
+
+.dl-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--ink-0) 22%, transparent);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.dl-swatch:hover {
+  transform: scale(1.15);
+}
+
+.dl-swatch[data-active='true'] {
+  box-shadow: 0 0 0 2px var(--raise), 0 0 0 4px var(--ink-0);
+}
+
+.dl-window:hover .dl-toolbar {
+  opacity: 1;
+}
+
+.dl-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: color-mix(in oklab, var(--ink-0) 62%, transparent);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dl-tool:hover {
+  background: color-mix(in oklab, var(--ink-0) 12%, transparent);
+  color: var(--ink-0);
+}
+
+.dl-tool[data-on='true'] {
+  color: var(--accent-hi);
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
+}
+
+.dl-resize {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: color-mix(in oklab, var(--ink-0) 38%, transparent);
+  cursor: nwse-resize;
+  pointer-events: auto;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.dl-resize:hover {
+  color: var(--ink-0);
+  background: color-mix(in oklab, var(--ink-0) 10%, transparent);
+}

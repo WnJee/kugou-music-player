@@ -14,6 +14,7 @@ import { PlayerBar } from './components/PlayerBar';
 import { ImportModal } from './components/ImportModal';
 import { SettingsModal } from './components/SettingsModal';
 import { UpdateModal } from './components/UpdateModal';
+import { DesktopLyricsBridge } from './components/DesktopLyricsBridge';
 import { closeTopOverlay } from './components/overlayStack';
 import { isTauriEnvironment } from './services/http';
 import { checkForUpdate, type UpdateCheckResult } from './services/updater';
@@ -118,6 +119,9 @@ const AppContent: React.FC = () => {
 
       {/* 底部播放条：桌面固定底栏 / 移动端卡片式 Mini 条 */}
       <PlayerBar />
+
+      {/* 桌面歌词桥接：仅在桌面端主窗口生效，无 UI */}
+      <DesktopLyricsBridge />
 
       {/* 全局弹窗 */}
       <ImportModal isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} />

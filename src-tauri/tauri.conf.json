@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "KuGouPlayer",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "identifier": "com.kugou.player",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -10,8 +10,10 @@
     "frontendDist": "../dist"
   },
   "app": {
+    "macOSPrivateApi": true,
     "windows": [
       {
+        "label": "main",
         "title": "酷狗无损播放器",
         "width": 1100,
         "height": 720,
@@ -19,6 +21,22 @@
         "minHeight": 540,
         "decorations": true,
         "transparent": false
+      },
+      {
+        "label": "lyrics",
+        "title": "桌面歌词",
+        "url": "index.html",
+        "width": 420,
+        "height": 100,
+        "minWidth": 160,
+        "minHeight": 50,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": true,
+        "visible": false
       }
     ],
     "security": {
